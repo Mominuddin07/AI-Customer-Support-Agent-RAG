@@ -1,0 +1,47 @@
+{
+  "dataset": {
+    "corpus": 57638,
+    "test_queries": 648
+  },
+  "settings": {
+    "embed_model": "BAAI/bge-small-en-v1.5",
+    "rerank_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "candidates": 100,
+    "rerank_depth": 50,
+    "rrf_k": 60
+  },
+  "results": {
+    "bm25": {
+      "recall@5": 0.2291776681822978,
+      "recall@10": 0.2891907903481977,
+      "mrr@10": 0.2876475847540662,
+      "ndcg@10": 0.22971414900733647,
+      "queries": 648,
+      "ms_per_query": 128.3
+    },
+    "dense": {
+      "recall@5": 0.3787912147865851,
+      "recall@10": 0.4486895092219167,
+      "mrr@10": 0.4763588820301783,
+      "ndcg@10": 0.391261788248632,
+      "queries": 648,
+      "ms_per_query": 2.8
+    },
+    "hybrid": {
+      "recall@5": 0.32754066920733593,
+      "recall@10": 0.4091967703078814,
+      "mrr@10": 0.41206643151087596,
+      "ndcg@10": 0.3387686700861663,
+      "queries": 648,
+      "ms_per_query": 131.2
+    },
+    "hybrid_rerank": {
+      "recall@5": 0.37529883953495063,
+      "recall@10": 0.4485824360824361,
+      "mrr@10": 0.43893359298451895,
+      "ndcg@10": 0.37089889145663346,
+      "queries": 648,
+      "ms_per_query": 647.4
+    }
+  }
+}

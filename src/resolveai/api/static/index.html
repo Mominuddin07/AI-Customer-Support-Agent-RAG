@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResolveAI — support agent demo</title>
+<style>
+:root {
+  --page:#f5f6f8; --surface:#ffffff; --surface-2:#f1f3f6; --surface-3:#e8ebf0;
+  --ink:#101318; --ink-2:#4a505c; --muted:#868c98; --border:rgba(16,19,24,.09);
+  --accent:#2f6fed; --accent-soft:rgba(47,111,237,.10); --accent-ink:#1f57c9;
+  --good:#12a150; --good-soft:rgba(18,161,80,.12);
+  --warning:#d98e04; --warning-soft:rgba(217,142,4,.13);
+  --critical:#d63c3c; --critical-soft:rgba(214,60,60,.11);
+  --shadow:0 1px 2px rgba(16,19,24,.04), 0 4px 16px rgba(16,19,24,.05);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --page:#0b0d11; --surface:#14171c; --surface-2:#1b1f26; --surface-3:#242932;
+  --ink:#eef0f3; --ink-2:#b4bac5; --muted:#7d8491; --border:rgba(255,255,255,.08);
+  --accent:#4d86f5; --accent-soft:rgba(77,134,245,.15); --accent-ink:#8fb3ff;
+  --good:#2fbf6c; --good-soft:rgba(47,191,108,.15);
+  --warning:#f0a92a; --warning-soft:rgba(240,169,42,.15);
+  --critical:#ef5a5a; --critical-soft:rgba(239,90,90,.15);
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; background:var(--page); color:var(--ink);
+  font:14px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing:antialiased; display:flex; flex-direction:column; }
+button, input, select { font:inherit; color:inherit; }
+code, .mono { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:12px; }
+
+/* ---------- header ---------- */
+header { display:flex; align-items:center; gap:14px; padding:12px 24px; background:var(--surface);
+  border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.logo { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; color:#fff; font-weight:700;
+  background:linear-gradient(135deg,#2f6fed,#7b5cf0); box-shadow:0 2px 8px rgba(47,111,237,.35); flex:none; }
+.brand h1 { margin:0; font-size:16px; font-weight:680; letter-spacing:-.01em; }
+.brand p { margin:0; font-size:12.5px; color:var(--muted); }
+.spacer { flex:1; }
+.pill { display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border-radius:999px; font-size:12px;
+  font-weight:560; background:var(--surface-2); color:var(--ink-2); border:1px solid var(--border); white-space:nowrap; }
+.dot { width:8px; height:8px; border-radius:50%; background:var(--muted); flex:none; }
+.dot.on { background:var(--good); box-shadow:0 0 0 3px var(--good-soft); }
+.dot.off { background:var(--critical); }
+.iconbtn { width:34px; height:34px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2);
+  display:grid; place-items:center; cursor:pointer; color:var(--ink-2); }
+.iconbtn:hover { color:var(--ink); background:var(--surface-3); }
+
+/* ---------- layout ---------- */
+main { flex:1; min-height:0; width:100%; max-width:1280px; margin:0 auto; padding:20px 24px;
+  display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:20px; }
+@media (max-width:960px) { main { grid-template-columns:1fr; } }
+.panel { background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow);
+  display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
+.panel-head { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--border); }
+.panel-head h2 { margin:0; font-size:14px; font-weight:640; }
+.panel-head .sub { color:var(--muted); font-size:12.5px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.panel-head h2 { white-space:nowrap; }
+@media (min-width:961px) { .panel { height:calc(100vh - 100px); min-height:560px; } }
+
+/* ---------- customer switch ---------- */
+.seg { display:flex; gap:4px; padding:3px; background:var(--surface-2); border-radius:10px; margin-left:auto; }
+.seg button { border:0; background:none; padding:5px 10px; border-radius:7px; cursor:pointer; font-size:12.5px;
+  font-weight:560; color:var(--ink-2); }
+.seg button[aria-pressed="true"] { background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.custinfo { padding:8px 18px; font-size:12.5px; color:var(--ink-2); background:var(--surface-2);
+  border-bottom:1px solid var(--border); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.custinfo .ref { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:1px 7px; }
+
+/* ---------- chat ---------- */
+#log { flex:1; overflow-y:auto; padding:20px 18px; display:flex; flex-direction:column; gap:14px; scroll-behavior:smooth; }
+.row { display:flex; gap:10px; align-items:flex-end; max-width:100%; animation:pop .18s ease-out; }
+.row.user { justify-content:flex-end; }
+@keyframes pop { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+.avatar { width:30px; height:30px; border-radius:9px; flex:none; display:grid; place-items:center; font-size:12px;
+  font-weight:700; color:#fff; background:linear-gradient(135deg,#2f6fed,#7b5cf0); }
+.bubble { max-width:80%; padding:10px 14px; border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.user .bubble { background:var(--accent); color:#fff; border-bottom-right-radius:5px; }
+.bot .bubble { background:var(--surface-2); border:1px solid var(--border); border-bottom-left-radius:5px;
+  cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+.bot .bubble:hover { border-color:var(--accent); }
+.bot .bubble.sel { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.meta { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
+.route { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:620; padding:3px 9px;
+  border-radius:999px; }
+.route.auto { background:var(--good-soft); color:var(--good); }
+.route.review { background:var(--warning-soft); color:var(--warning); }
+.route.escalate { background:var(--critical-soft); color:var(--critical); }
+.route.clarify { background:var(--accent-soft); color:var(--accent-ink); }
+.route i { width:6px; height:6px; border-radius:50%; background:currentColor; }
+.cite { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:560; padding:1px 7px;
+  border-radius:6px; background:var(--accent-soft); color:var(--accent-ink); vertical-align:1px; white-space:nowrap; }
+.hint { font-size:11.5px; color:var(--muted); }
+.typing { display:inline-flex; gap:4px; padding:4px 2px; }
+.typing span { width:7px; height:7px; border-radius:50%; background:var(--muted); animation:blink 1.2s infinite; }
+.typing span:nth-child(2) { animation-delay:.2s; } .typing span:nth-child(3) { animation-delay:.4s; }
+@keyframes blink { 0%,80%,100% { opacity:.25; transform:translateY(0); } 40% { opacity:1; transform:translateY(-3px); } }
+.thinking { font-size:12px; color:var(--muted); margin-left:6px; }
+
+/* welcome */
+.welcome { margin:auto 0; text-align:center; padding:10px 6px; }
+.welcome .avatar { width:48px; height:48px; border-radius:14px; font-size:18px; margin:0 auto 12px; }
+.welcome h3 { margin:0 0 4px; font-size:18px; font-weight:680; letter-spacing:-.01em; }
+.welcome p { margin:0 auto 18px; color:var(--ink-2); max-width:440px; }
+.sugg { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; text-align:left; }
+@media (max-width:560px) { .sugg { grid-template-columns:1fr; } }
+.sugg button { border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:11px 13px;
+  cursor:pointer; display:flex; flex-direction:column; gap:2px; text-align:left; transition:border-color .15s, transform .15s; }
+.sugg button:hover { border-color:var(--accent); transform:translateY(-1px); }
+.sugg b { font-size:13px; font-weight:580; }
+.sugg span { font-size:11.5px; color:var(--muted); }
+
+/* composer */
+.composer { border-top:1px solid var(--border); padding:12px 14px 14px; }
+.chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:10px; scrollbar-width:none; }
+.chips::-webkit-scrollbar { display:none; }
+.chips[hidden] { display:none; }
+.chips button { flex:none; border:1px solid var(--border); background:var(--surface-2); color:var(--ink-2);
+  border-radius:999px; padding:4px 11px; font-size:12px; cursor:pointer; }
+.chips button:hover { color:var(--ink); border-color:var(--accent); }
+form { display:flex; gap:8px; align-items:center; background:var(--surface-2); border:1px solid var(--border);
+  border-radius:12px; padding:5px 5px 5px 14px; transition:border-color .15s, box-shadow .15s; }
+form:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+form input { flex:1; border:0; background:none; outline:none; padding:7px 0; min-width:0; }
+.send { border:0; border-radius:9px; background:var(--accent); color:#fff; width:36px; height:36px; display:grid;
+  place-items:center; cursor:pointer; flex:none; }
+.send:disabled { opacity:.45; cursor:default; }
+
+/* ---------- trace ---------- */
+#trace { flex:1; overflow-y:auto; padding:16px 18px 20px; }
+.empty { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+  color:var(--muted); gap:10px; padding:20px; }
+.empty svg { opacity:.6; }
+.summary { display:flex; gap:14px; align-items:center; padding:14px; border-radius:12px; background:var(--surface-2);
+  border:1px solid var(--border); margin-bottom:18px; }
+.ring { --p:0; --c:var(--accent); width:64px; height:64px; border-radius:50%; flex:none; display:grid; place-items:center;
+  background:conic-gradient(var(--c) calc(var(--p)*1%), var(--surface-3) 0); }
+.ring div { width:50px; height:50px; border-radius:50%; background:var(--surface-2); display:grid; place-items:center;
+  font-weight:700; font-size:14px; }
+.summary h3 { margin:0 0 3px; font-size:15px; font-weight:660; }
+.summary p { margin:0; font-size:12.5px; color:var(--ink-2); }
+.thresh { position:relative; height:6px; border-radius:3px; margin:10px 0 2px;
+  background:linear-gradient(90deg, var(--critical-soft) 0 50%, var(--warning-soft) 50% 75%, var(--good-soft) 75%); }
+.thresh::before, .thresh::after { content:""; position:absolute; top:0; bottom:0; width:1px; background:var(--muted); opacity:.5; }
+.thresh::before { left:50%; } .thresh::after { left:75%; }
+.thresh b { position:absolute; top:-3px; width:3px; height:12px; border-radius:2px; background:var(--ink); }
+.thresh-l { position:relative; height:14px; font-size:10.5px; color:var(--muted); }
+.thresh-l span { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; }
+.thresh-l span:first-child { transform:none; left:0; }
+
+.steps { list-style:none; margin:0; padding:0; position:relative; }
+.steps::before { content:""; position:absolute; left:13px; top:8px; bottom:8px; width:2px; background:var(--border); }
+.step { position:relative; padding:0 0 18px 40px; }
+.step:last-child { padding-bottom:0; }
+.num { position:absolute; left:0; top:0; width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+  font-size:12px; font-weight:700; background:var(--surface); border:2px solid var(--border); color:var(--ink-2); }
+.step.ok .num { border-color:var(--good); color:var(--good); }
+.step.warn .num { border-color:var(--warning); color:var(--warning); }
+.step.bad .num { border-color:var(--critical); color:var(--critical); }
+.step.skip .num { opacity:.55; }
+.step h4 { margin:3px 0 6px; font-size:13px; font-weight:640; display:flex; gap:8px; align-items:center; }
+.step h4 small { font-weight:500; color:var(--muted); font-size:11.5px; }
+.box { background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:9px 11px; font-size:12.5px; }
+.box + .box { margin-top:6px; }
+.kv { display:flex; justify-content:space-between; gap:10px; }
+.kv span:first-child { color:var(--ink-2); }
+.bar { height:5px; border-radius:3px; background:var(--surface-3); margin-top:6px; overflow:hidden; }
+.bar div { height:100%; border-radius:3px; background:var(--accent); }
+.tool { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:12px; color:var(--accent-ink); }
+.res { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:6px; font-size:12px; color:var(--ink-2); }
+.res b { color:var(--ink); font-weight:600; }
+.art { display:flex; align-items:center; gap:8px; }
+.art .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tag { font-size:10.5px; font-weight:650; padding:1px 7px; border-radius:999px; background:var(--good-soft); color:var(--good); }
+.tag.muted { background:var(--surface-3); color:var(--muted); }
+details { margin-top:6px; }
+summary { cursor:pointer; font-size:12px; color:var(--ink-2); }
+.removed { margin:6px 0 0; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:5px; }
+.removed li { font-size:12px; color:var(--critical); background:var(--critical-soft); border-radius:7px; padding:5px 8px;
+  text-decoration:line-through; text-decoration-color:rgba(214,60,60,.45); }
+.foot { margin-top:16px; font-size:11.5px; color:var(--muted); text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">R</div>
+  <div class="brand">
+    <h1>ResolveAI</h1>
+    <p>Support agent for ResolveBank, a fictional demo bank</p>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill" title="Pipeline">Intent model · Hybrid RAG · Tools · Guardrails</span>
+  <span class="pill" id="health"><i class="dot"></i><span>Checking model…</span></span>
+  <button class="iconbtn" id="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<main>
+  <section class="panel" aria-label="Chat">
+    <div class="panel-head">
+      <h2>Chat</h2>
+      <div class="seg" id="seg" role="group" aria-label="Demo customer"></div>
+    </div>
+    <div class="custinfo" id="custinfo"></div>
+    <div id="log" aria-live="polite"></div>
+    <div class="composer">
+      <div class="chips" id="chips" hidden></div>
+      <form id="f">
+        <input id="q" type="text" placeholder="Ask about a transfer, refund, card or fee…" autocomplete="off" aria-label="Message">
+        <button class="send" id="send" aria-label="Send">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="How the agent decided">
+    <div class="panel-head">
+      <h2>How the agent decided</h2>
+      <span class="sub" id="trace-sub"></span>
+    </div>
+    <div id="trace">
+      <div class="empty">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h4a4 4 0 0 1 4 4v0M7 18h4a4 4 0 0 0 4-4v0M15 12h2"/></svg>
+        <div><b style="color:var(--ink-2)">Every decision is traceable</b><br>Send a message, then click any reply to see the intent, tools, articles, fact-check and route behind it.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = x => Math.round((x || 0) * 100);
+
+/* theme */
+const root = document.documentElement;
+root.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+$("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; localStorage.setItem("theme", root.dataset.theme); };
+
+/* health */
+fetch("/health").then(r => r.json()).then(h => {
+  $("#health").innerHTML = h.llm_available
+    ? `<i class="dot on"></i><span>${esc(h.llm)} · online</span>`
+    : `<i class="dot off"></i><span>LLM offline · extractive mode</span>`;
+}).catch(() => { $("#health").innerHTML = `<i class="dot off"></i><span>API unreachable</span>`; });
+
+/* demo customers (fictional records from the demo database) */
+const CUSTOMERS = {
+  C1001: { info: ["Transfer", "TRF-20481", "pending", "Refund", "RFD-7731", "processing"] },
+  C1002: { info: ["Card", "in transit", ""] },
+  C1003: { info: ["Transfer", "TRF-20485", "failed"] },
+};
+const CUST_TEXT = {
+  C1001: `Transfer <span class="ref mono">TRF-20481</span> pending · Refund <span class="ref mono">RFD-7731</span> processing`,
+  C1002: `New card in transit`,
+  C1003: `Transfer <span class="ref mono">TRF-20485</span> failed`,
+};
+let customer = "C1001";
+function renderCustomers() {
+  $("#seg").innerHTML = Object.keys(CUSTOMERS).map(c =>
+    `<button type="button" data-c="${c}" aria-pressed="${c === customer}">${c}</button>`).join("");
+  $("#custinfo").innerHTML = `<span>Demo account <b>${customer}</b>:</span> ${CUST_TEXT[customer]}`;
+}
+$("#seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; customer = b.dataset.c; renderCustomers(); };
+renderCustomers();
+
+/* suggestions */
+const SUGG = [
+  ["Where is my refund RFD-7731?", "Looks up the refund record"],
+  ["I sent TRF-20481 yesterday but it hasn't arrived", "Tool call + help article"],
+  ["How much is a domestic wire transfer?", "Answered from the knowledge base"],
+  ["Someone used my card without permission!", "Security → urgent hand-off"],
+  ["What interest rate do you pay on savings?", "Tests an uncovered topic"],
+  ["Can I talk to a real person?", "Explicit human request"],
+];
+function welcome() {
+  $("#log").innerHTML = `<div class="welcome">
+    <div class="avatar">R</div>
+    <h3>Hi, I'm ResolveAI</h3>
+    <p>Ask about transfers, refunds, cards or fees. I check your demo account, answer only from ResolveBank's help articles, and hand anything risky to a person.</p>
+    <div class="sugg">${SUGG.map(([q, s]) => `<button type="button" data-q="${esc(q)}"><b>${esc(q)}</b><span>${esc(s)}</span></button>`).join("")}</div>
+  </div>`;
+}
+welcome();
+$("#chips").innerHTML = SUGG.map(([q]) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("");
+document.addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) send(b.dataset.q); });
+
+const ROUTE = {
+  auto:     ["Answered", "Confident and grounded: sent automatically."],
+  review:   ["Answered · human review", "Sent, and a ticket was opened so an agent double-checks it."],
+  escalate: ["Handed to a person", "Too risky or too uncertain to answer automatically."],
+  clarify:  ["Asked for details", "Needs a reference number before it can look anything up."],
+};
+
+function formatReply(text) {
+  return esc(text).replace(/\[([a-z0-9-]+)\]/g, (_, id) =>
+    `<span class="cite" title="Source article">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>${id}</span>`);
+}
+
+function addRow(cls, html) {
+  const w = $(".welcome"); if (w) { w.remove(); $("#chips").hidden = false; }
+  const row = document.createElement("div");
+  row.className = "row " + cls;
+  row.innerHTML = cls === "bot" ? `<div class="avatar">R</div><div class="bubble">${html}</div>` : `<div class="bubble">${html}</div>`;
+  $("#log").appendChild(row); $("#log").scrollTop = $("#log").scrollHeight;
+  return row.querySelector(".bubble");
+}
+
+let busy = false;
+async function send(q) {
+  q = (q || "").trim(); if (!q || busy) return;
+  busy = true; $("#send").disabled = true;
+  addRow("user", esc(q)); $("#q").value = "";
+  const b = addRow("bot", `<span class="typing"><span></span><span></span><span></span></span><span class="thinking">Checking account and help articles…</span>`);
+  try {
+    const res = await fetch("/chat", { method:"POST", headers:{"content-type":"application/json"},
+      body: JSON.stringify({ message:q, customer_id:customer }) });
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.detail?.[0]?.msg || res.status);
+    const [label] = ROUTE[r.route] || [r.route];
+    b.innerHTML = `${formatReply(r.reply)}<div class="meta"><span class="route ${esc(r.route)}"><i></i>${esc(label)}</span><span class="hint">${(r.latency_ms/1000).toFixed(1)} s · click to inspect</span></div>`;
+    b.onclick = () => { document.querySelectorAll(".bubble.sel").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); showTrace(r, q); };
+    b.click();
+  } catch (err) { b.innerHTML = `Sorry, something went wrong: ${esc(err.message)}`; }
+  busy = false; $("#send").disabled = false; $("#q").focus();
+}
+$("#f").addEventListener("submit", e => { e.preventDefault(); send($("#q").value); });
+
+function step(n, state, title, sub, body) {
+  return `<li class="step ${state}"><span class="num">${n}</span><h4>${title}${sub ? `<small>${sub}</small>` : ""}</h4>${body}</li>`;
+}
+
+function showTrace(r, q) {
+  let [label, why] = ROUTE[r.route] || [r.route, ""];
+  const safety = r.route === "escalate" && r.confidence >= 0.5;
+  if (safety) why = "A safety rule (security, fraud, a manual decision or a request for a person) always goes to a person, whatever the confidence.";
+  else if (r.route === "escalate") why = "Confidence too low to answer automatically.";
+  const llmCalled = (r.tokens?.prompt || 0) + (r.tokens?.completion || 0) > 0;
+  const color = { auto:"var(--good)", review:"var(--warning)", escalate:"var(--critical)", clarify:"var(--accent)" }[r.route] || "var(--accent)";
+  const g = r.guardrails || {};
+  const removed = g.removed_sentences || [];
+  const real = removed.filter(s => s.trim().split(/\s+/).length >= 3);
+  const frags = removed.length - real.length;
+  const generated = (g.sentence_support || []).length;
+  const cited = new Set(r.citations || []);
+  $("#trace-sub").textContent = `“${q.length > 38 ? q.slice(0, 38) + "…" : q}”`;
+
+  const tools = (r.tool_calls || []).map(t => {
+    const res = t.result || {};
+    const fields = ["status", "expected_by", "amount", "merchant", "found"].filter(k => k in res)
+      .map(k => `<span>${k.replace("_", " ")}: <b>${esc(res[k])}</b></span>`).join("");
+    return `<div class="box"><div class="tool">${esc(t.name)}(${esc(Object.values(t.arguments || {}).join(", "))})</div>${fields ? `<div class="res">${fields}</div>` : ""}</div>`;
+  }).join("");
+
+  const arts = (r.articles || []).map(a => `<div class="box art"><span class="t" title="${esc(a.id)}">${esc(a.title || a.id)}</span>
+      ${cited.has(a.id) ? `<span class="tag">cited</span>` : `<span class="tag muted">${a.score != null ? a.score.toFixed(1) : ""}</span>`}</div>`).join("");
+
+  let fact;
+  if (!r.llm_used) fact = `<div class="box">LLM unavailable: the reply is quoted directly from the best article.</div>`;
+  else if (!generated && !removed.length) fact = `<div class="box">No generated text to check for this route.</div>`;
+  else fact = `<div class="box"><div class="kv"><span>Sentences checked by NLI</span><span><b>${generated}</b></span></div>
+      <div class="kv"><span>Removed as unsupported</span><span><b style="color:${removed.length ? "var(--critical)" : "var(--good)"}">${removed.length}</b></span></div>
+      ${g.invalid_citations?.length ? `<div class="kv"><span>Fake citations stripped</span><span><b>${g.invalid_citations.length}</b></span></div>` : ""}
+      ${g.forbidden_request ? `<div class="kv"><span>Blocked request for secrets</span><span><b>yes</b></span></div>` : ""}
+      ${real.length ? `<details ${real.length <= 2 ? "open" : ""}><summary>Show removed sentences${frags ? ` (+${frags} list fragments)` : ""}</summary><ul class="removed">${real.map(s => `<li>${esc(s)}</li>`).join("")}</ul></details>` : ""}
+    </div>`;
+
+  const p = pct(r.confidence);
+  $("#trace").innerHTML = `
+    <div class="summary">
+      <div class="ring" style="--p:${p};--c:${color}"><div>${p}%</div></div>
+      <div style="flex:1;min-width:0">
+        <h3>${esc(label)}</h3><p>${esc(why)}</p>
+        <div class="thresh"><b style="left:calc(${p}% - 1.5px)"></b></div>
+        <div class="thresh-l"><span>escalate</span><span style="left:50%">review 50%</span><span style="left:75%">auto 75%</span></div>
+      </div>
+    </div>
+    <ol class="steps">
+      ${step(1, r.intent_confidence >= .5 ? "ok" : "warn", "Understand", "intent classifier",
+        `<div class="box"><div class="kv"><span class="mono">${esc(r.intent)}</span><span><b>${pct(r.intent_confidence)}%</b></span></div><div class="bar"><div style="width:${pct(r.intent_confidence)}%"></div></div></div>`)}
+      ${step(2, tools ? "ok" : "skip", "Use tools", r.planner && r.planner !== "none" ? `planned by ${esc(r.planner)}` : "",
+        tools || `<div class="box">No account lookup needed.</div>`)}
+      ${step(3, arts ? "ok" : "skip", "Retrieve articles", "BM25 + dense + rerank",
+        arts || `<div class="box">Not searched for this route.</div>`)}
+      ${step(4, removed.length ? "warn" : (generated ? "ok" : "skip"), "Fact-check", "guardrails + NLI", fact)}
+      ${step(5, r.route === "escalate" ? "bad" : r.route === "review" ? "warn" : "ok", "Decide", safety ? "safety rule" : "confidence threshold",
+        `<div class="box"><div class="kv"><span>Route</span><span class="route ${esc(r.route)}"><i></i>${esc(label)}</span></div>
+          ${r.ticket ? `<div class="kv" style="margin-top:6px"><span>Ticket</span><span><b>#${esc(r.ticket.ticket_id)}</b> · ${esc(r.ticket.priority)}${r.ticket.reply_within ? ` · reply within ${esc(r.ticket.reply_within)}` : ""}</span></div>` : ""}</div>`)}
+    </ol>
+    <div class="foot">${llmCalled ? `Llama 3.2 3B, local · ${(r.tokens.prompt || 0) + (r.tokens.completion || 0)} tokens` : (r.llm_used ? "No LLM call needed" : "LLM offline · extractive fallback")} · ${Math.round(r.latency_ms)} ms</div>`;
+}
+</script>
+</body>
+</html>

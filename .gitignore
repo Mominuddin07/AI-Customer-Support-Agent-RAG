@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/raw/
+data/processed/
+data/*.db
+artifacts/*.npy
+artifacts/*.joblib
+reports/*.log
+.DS_Store
+*.egg-info/

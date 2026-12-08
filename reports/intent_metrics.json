@@ -1,0 +1,124 @@
+{
+  "dataset": {
+    "train": 10003,
+    "test": 3080,
+    "intents": 77
+  },
+  "selected_model": "embedding_logreg",
+  "selection_metric": "validation accuracy (10% stratified slice of train)",
+  "models": {
+    "tfidf_logreg": {
+      "C": 5.0,
+      "val_accuracy": 0.9170829170829171,
+      "accuracy": 0.9133116883116883,
+      "macro_f1": 0.9134277653437973,
+      "accuracy_by_confidence": [
+        {
+          "min_confidence": 0.0,
+          "coverage": 1.0,
+          "accuracy": 0.9133116883116883
+        },
+        {
+          "min_confidence": 0.3,
+          "coverage": 0.9392857142857143,
+          "accuracy": 0.9422744555824404
+        },
+        {
+          "min_confidence": 0.5,
+          "coverage": 0.8454545454545455,
+          "accuracy": 0.967741935483871
+        },
+        {
+          "min_confidence": 0.7,
+          "coverage": 0.7185064935064935,
+          "accuracy": 0.9868956168097605
+        },
+        {
+          "min_confidence": 0.9,
+          "coverage": 0.46136363636363636,
+          "accuracy": 0.9943701618578465
+        }
+      ],
+      "train_seconds": 29.9,
+      "ms_per_query": 0.1
+    },
+    "embedding_logreg": {
+      "encoder": "sentence-transformers/all-MiniLM-L6-v2",
+      "C": 50.0,
+      "val_accuracy": 0.9330669330669331,
+      "accuracy": 0.9288961038961039,
+      "macro_f1": 0.9287053591335372,
+      "accuracy_by_confidence": [
+        {
+          "min_confidence": 0.0,
+          "coverage": 1.0,
+          "accuracy": 0.9288961038961039
+        },
+        {
+          "min_confidence": 0.3,
+          "coverage": 0.9931818181818182,
+          "accuracy": 0.9326577312847336
+        },
+        {
+          "min_confidence": 0.5,
+          "coverage": 0.9587662337662337,
+          "accuracy": 0.9512360311547579
+        },
+        {
+          "min_confidence": 0.7,
+          "coverage": 0.8996753246753246,
+          "accuracy": 0.9689642728256948
+        },
+        {
+          "min_confidence": 0.9,
+          "coverage": 0.7860389610389611,
+          "accuracy": 0.986782321354812
+        }
+      ],
+      "train_seconds": 31.2,
+      "ms_per_query": 2.193
+    }
+  },
+  "top_confusions": [
+    {
+      "true": "card_payment_not_recognised",
+      "predicted": "compromised_card",
+      "count": 4
+    },
+    {
+      "true": "card_arrival",
+      "predicted": "card_delivery_estimate",
+      "count": 4
+    },
+    {
+      "true": "balance_not_updated_after_bank_transfer",
+      "predicted": "transfer_not_received_by_recipient",
+      "count": 4
+    },
+    {
+      "true": "wrong_amount_of_cash_received",
+      "predicted": "declined_cash_withdrawal",
+      "count": 3
+    },
+    {
+      "true": "fiat_currency_support",
+      "predicted": "exchange_via_app",
+      "count": 3
+    },
+    {
+      "true": "get_disposable_virtual_card",
+      "predicted": "getting_virtual_card",
+      "count": 3
+    },
+    {
+      "true": "card_delivery_estimate",
+      "predicted": "card_arrival",
+      "count": 3
+    },
+    {
+      "true": "why_verify_identity",
+      "predicted": "verify_my_identity",
+      "count": 3
+    }
+  ]
+}
