@@ -188,6 +188,17 @@ Tested: `/health` reports the LLM reachable from the container, a transfer-statu
 question is auto-answered from the account record, and "My card was stolen" is
 escalated. The image is ~5.6 GB, mostly PyTorch and the models.
 
+![ResolveAI running in Docker](docs/screenshots/docker_container.png)
+
+The `resolveai` container running in Docker Desktop, here mapped to port 8101 because
+a local copy was already using 8100 (`docker run -p 8101:8100 resolveai`). The logs
+show the FastAPI server starting, the chat page and health check loading, the four
+models (embeddings, intent encoder, reranker and NLI checker) loading from the copies
+baked into the image on the first request, and a `POST /chat` answered with `200 OK`.
+The model files are downloaded at build time, so they are not fetched again when the
+container starts. The Hugging Face warning in the log is about unauthenticated
+requests to the Hub and doesn't affect the app.
+
 ## API
 
 | method | path | |
