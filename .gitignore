@@ -8,6 +8,7 @@ data/processed/
 data/*.db
 artifacts/*.npy
 artifacts/*.joblib
+!artifacts/intent_model.joblib
 reports/*.log
 .DS_Store
 *.egg-info/
